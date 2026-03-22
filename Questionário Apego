@@ -1,0 +1,387 @@
+import React, { useState } from 'react';
+import { ChevronLeft, CheckCircle, ArrowRight, HeartPulse, Info } from 'lucide-react';
+
+// --- CONFIGURAÇÃO E DADOS ---
+
+const ORIGINAL_QUESTIONS = [
+  // Ansiedade (1-18)
+  { id: 1, text: "Tenho medo de perder o amor do meu(minha) parceiro(a).", scale: "anxiety", reverse: false },
+  { id: 2, text: "Costumo me preocupar que meu(minha) parceiro(a) não queira ficar comigo.", scale: "anxiety", reverse: false },
+  { id: 3, text: "Muitas vezes me preocupo que meu(minha) parceiro(a) não me ame de verdade.", scale: "anxiety", reverse: false },
+  { id: 4, text: "Preocupo-me que meus parceiros românticos não se importem tanto comigo quanto eu me importo com eles.", scale: "anxiety", reverse: false },
+  { id: 5, text: "Muitas vezes desejo que os sentimentos do(a) meu(minha) parceiro(a) por mim fossem tão fortes quanto os meus por ele(a).", scale: "anxiety", reverse: false },
+  { id: 6, text: "Eu me preocupo muito com meus relacionamentos.", scale: "anxiety", reverse: false },
+  { id: 7, text: "Quando meu(minha) parceiro(a) está longe, me preocupo que ele(a) possa se interessar por outra pessoa.", scale: "anxiety", reverse: false },
+  { id: 8, text: "Quando demonstro meus sentimentos por parceiros românticos, tenho medo de que eles não sintam o mesmo por mim.", scale: "anxiety", reverse: false },
+  { id: 9, text: "Raramente me preocupo com a possibilidade de meu(minha) parceiro(a) me deixar.", scale: "anxiety", reverse: true },
+  { id: 10, text: "Meu(minha) parceiro(a) romântico(a) me faz duvidar de mim mesmo(a).", scale: "anxiety", reverse: false },
+  { id: 11, text: "Não costumo me preocupar em ser abandonado(a).", scale: "anxiety", reverse: true },
+  { id: 12, text: "Percebo que meu(s) parceiro(s) não quer(em) ter tanta intimidade quanto eu gostaria.", scale: "anxiety", reverse: false },
+  { id: 13, text: "Às vezes, os parceiros românticos mudam de sentimento em relação a mim sem motivo aparente.", scale: "anxiety", reverse: false },
+  { id: 14, text: "Meu desejo de ter muita intimidade às vezes afasta as pessoas.", scale: "anxiety", reverse: false },
+  { id: 15, text: "Tenho medo de que, assim que um(a) parceiro(a) romântico(a) me conhecer melhor, ele(a) não goste de quem eu realmente sou.", scale: "anxiety", reverse: false },
+  { id: 16, text: "Fico irritado(a) por não receber o afeto e o apoio que preciso do(a) meu(minha) parceiro(a).", scale: "anxiety", reverse: false },
+  { id: 17, text: "Preocupo-me em não estar à altura de outras pessoas.", scale: "anxiety", reverse: false },
+  { id: 18, text: "Meu(minha) parceiro(a) só parece me notar quando estou com raiva.", scale: "anxiety", reverse: false },
+  
+  // Evitação (19-36)
+  { id: 19, text: "Prefiro não mostrar a um(a) parceiro(a) como me sinto no fundo.", scale: "avoidance", reverse: false },
+  { id: 20, text: "Sinto-me confortável em compartilhar meus pensamentos íntimos e sentimentos com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 21, text: "Acho difícil me permitir depender de parceiros românticos.", scale: "avoidance", reverse: false },
+  { id: 22, text: "Sinto-me muito confortável em ter intimidade com parceiros românticos.", scale: "avoidance", reverse: true },
+  { id: 23, text: "Não me sinto confortável em me abrir com parceiros românticos.", scale: "avoidance", reverse: false },
+  { id: 24, text: "Prefiro não ter muita intimidade com parceiros românticos.", scale: "avoidance", reverse: false },
+  { id: 25, text: "Fico desconfortável quando um(a) parceiro(a) romântico(a) quer muita intimidade.", scale: "avoidance", reverse: false },
+  { id: 26, text: "Acho relativamente fácil ter intimidade com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 27, text: "Não é difícil para mim ter intimidade com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 28, text: "Geralmente discuto meus problemas e preocupações com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 29, text: "Ajuda recorrer ao meu(minha) parceiro(a) romântico(a) em momentos de necessidade.", scale: "avoidance", reverse: true },
+  { id: 30, text: "Conto quase tudo ao meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 31, text: "Converso sobre as coisas com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 32, text: "Fico nervoso(a) quando parceiros se aproximam demais de mim.", scale: "avoidance", reverse: false },
+  { id: 33, text: "Sinto-me confortável em depender de parceiros românticos.", scale: "avoidance", reverse: true },
+  { id: 34, text: "Acho fácil depender de parceiros românticos.", scale: "avoidance", reverse: true },
+  { id: 35, text: "É fácil para mim ser afetuoso(a) com meu(minha) parceiro(a).", scale: "avoidance", reverse: true },
+  { id: 36, text: "Meu(minha) parceiro(a) realmente me entende e entende minhas necessidades.", scale: "avoidance", reverse: true },
+];
+
+const OPTIONS = [
+  { value: 7, label: "Concordo Totalmente" },
+  { value: 6, label: "Concordo" },
+  { value: 5, label: "Concordo Parcialmente" },
+  { value: 4, label: "Neutro / Nem concordo, nem discordo" },
+  { value: 3, label: "Discordo Parcialmente" },
+  { value: 2, label: "Discordo" },
+  { value: 1, label: "Discordo Totalmente" }
+];
+
+// Utilitário para embaralhar array (Fisher-Yates)
+const shuffleArray = (array) => {
+  const newArr = [...array];
+  for (let i = newArr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+  }
+  return newArr;
+};
+
+// --- COMPONENTE PRINCIPAL ---
+
+export default function App() {
+  const [step, setStep] = useState('intro'); // 'intro', 'quiz', 'results'
+  const [shuffledQuestions, setShuffledQuestions] = useState([]);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [answers, setAnswers] = useState({}); // { questionId: value }
+  const [scores, setScores] = useState({ anxiety: 0, avoidance: 0 });
+  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  const startQuiz = () => {
+    setShuffledQuestions(shuffleArray(ORIGINAL_QUESTIONS));
+    setCurrentIndex(0);
+    setAnswers({});
+    setScores({ anxiety: 0, avoidance: 0 });
+    setStep('quiz');
+  };
+
+  const handleAnswer = (value) => {
+    if (isTransitioning) return;
+    setIsTransitioning(true);
+
+    const currentQuestion = shuffledQuestions[currentIndex];
+    
+    // Calcula as novas respostas instantaneamente
+    const updatedAnswers = {
+      ...answers,
+      [currentQuestion.id]: value
+    };
+
+    setAnswers(updatedAnswers);
+
+    if (currentIndex < shuffledQuestions.length - 1) {
+      setTimeout(() => {
+        setCurrentIndex(prev => prev + 1);
+        setIsTransitioning(false);
+      }, 250); // Pequeno delay para feedback visual
+    } else {
+      setTimeout(() => {
+        // Envia as respostas finais para o cálculo direto, evitando problemas de estado defasado
+        calculateResults(updatedAnswers);
+        setIsTransitioning(false);
+      }, 250);
+    }
+  };
+
+  const goBack = () => {
+    if (currentIndex > 0) {
+      setCurrentIndex(prev => prev - 1);
+    }
+  };
+
+  const calculateResults = (finalAnswers) => {
+    let anxietySum = 0;
+    let avoidanceSum = 0;
+
+    ORIGINAL_QUESTIONS.forEach(q => {
+      // Se por algum motivo a resposta for indefinida, usa o ponto neutro 4
+      let rawScore = finalAnswers[q.id] || 4; 
+      
+      // Inverte a pontuação se a questão for "reverse keyed"
+      let finalScore = q.reverse ? (8 - rawScore) : rawScore;
+
+      if (q.scale === 'anxiety') {
+        anxietySum += finalScore;
+      } else {
+        avoidanceSum += finalScore;
+      }
+    });
+
+    // Calcula a média das 18 perguntas de cada escala
+    setScores({
+      anxiety: (anxietySum / 18).toFixed(2),
+      avoidance: (avoidanceSum / 18).toFixed(2)
+    });
+
+    setStep('results');
+  };
+
+  // --- VIEWS ---
+
+  if (step === 'intro') {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-slate-800">
+        <div className="max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden">
+          <div className="bg-rose-600 p-8 text-white text-center">
+            <HeartPulse className="w-16 h-16 mx-auto mb-4 opacity-90" />
+            <h1 className="text-3xl font-bold mb-2">Descubra seu Estilo de Apego</h1>
+            <p className="text-rose-100 text-lg">Questionário de Experiências em Relacionamentos Próximos (ECR-R)</p>
+          </div>
+          <div className="p-8">
+            <p className="text-lg leading-relaxed text-slate-600 mb-6">
+              Este questionário foi desenvolvido para avaliar como você vivencia relacionamentos românticos. Ele mapeia duas dimensões principais: <strong>Ansiedade</strong> e <strong>Evitação</strong>.
+            </p>
+            <div className="bg-blue-50 border border-blue-100 rounded-xl p-5 mb-8 flex items-start gap-4 text-blue-800">
+              <Info className="w-6 h-6 shrink-0 mt-0.5" />
+              <div className="text-sm space-y-2">
+                <p><strong>Instruções:</strong> Pense em como você geralmente se sente em relacionamentos íntimos, não apenas no seu relacionamento atual. Responda o mais sinceramente possível.</p>
+                <p>São 36 afirmações curtas. Leva cerca de 5 a 10 minutos para concluir.</p>
+              </div>
+            </div>
+            <button 
+              onClick={startQuiz}
+              className="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-4 px-8 rounded-xl transition-all shadow-lg hover:shadow-rose-500/30 flex items-center justify-center gap-2 text-lg"
+            >
+              Começar Avaliação <ArrowRight className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'quiz') {
+    const currentQuestion = shuffledQuestions[currentIndex];
+    const progress = ((currentIndex) / shuffledQuestions.length) * 100;
+    const currentAnswer = answers[currentQuestion.id];
+
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col p-4 font-sans">
+        <div className="max-w-3xl w-full mx-auto flex-1 flex flex-col">
+          
+          {/* Header / Progress */}
+          <div className="py-6 mb-4">
+            <div className="flex items-center justify-between mb-2 text-sm font-medium text-slate-500">
+              <span>Questão {currentIndex + 1} de {shuffledQuestions.length}</span>
+              <span>{Math.round(progress)}% Concluído</span>
+            </div>
+            <div className="w-full bg-slate-200 h-2.5 rounded-full overflow-hidden">
+              <div 
+                className="bg-rose-500 h-full transition-all duration-500 ease-out rounded-full"
+                style={{ width: `${progress}%` }}
+              ></div>
+            </div>
+          </div>
+
+          {/* Question Card */}
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-10 mb-6 flex-1 flex flex-col justify-center">
+            <h2 className="text-2xl md:text-3xl font-bold text-slate-800 text-center mb-10 leading-tight">
+              "{currentQuestion.text}"
+            </h2>
+
+            <div className="flex flex-col gap-3 max-w-xl mx-auto w-full">
+              {OPTIONS.map((opt) => {
+                const isSelected = currentAnswer === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    onClick={() => handleAnswer(opt.value)}
+                    className={`
+                      relative p-4 rounded-xl border-2 text-left font-medium transition-all duration-200
+                      ${isSelected 
+                        ? 'border-rose-500 bg-rose-50 text-rose-700 shadow-sm' 
+                        : 'border-slate-200 hover:border-rose-300 hover:bg-slate-50 text-slate-600'
+                      }
+                    `}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span>{opt.label}</span>
+                      {isSelected && <CheckCircle className="w-5 h-5 text-rose-500" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Controls */}
+          <div className="flex justify-between items-center py-4">
+            <button
+              onClick={goBack}
+              disabled={currentIndex === 0}
+              className={`flex items-center gap-2 font-medium px-4 py-2 rounded-lg transition-colors
+                ${currentIndex === 0 ? 'text-slate-300 cursor-not-allowed' : 'text-slate-500 hover:bg-slate-200'}`}
+            >
+              <ChevronLeft className="w-5 h-5" /> Anterior
+            </button>
+            
+            <div className="text-sm text-slate-400">
+              Suas respostas são confidenciais
+            </div>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  if (step === 'results') {
+    const anxScore = parseFloat(scores.anxiety);
+    const avoScore = parseFloat(scores.avoidance);
+    
+    // Classificação baseada no ponto médio (4)
+    let attachmentStyle = "";
+    let styleDescription = "";
+    
+    if (anxScore < 4 && avoScore < 4) {
+      attachmentStyle = "Apego Seguro";
+      styleDescription = "Você tende a se sentir confortável com a intimidade emocional e geralmente não se preocupa muito com a rejeição ou com parceiros se tornando muito próximos.";
+    } else if (anxScore >= 4 && avoScore < 4) {
+      attachmentStyle = "Apego Preocupado (Ansioso)";
+      styleDescription = "Você deseja muita intimidade emocional, mas frequentemente teme que os outros não queiram se aproximar tanto quanto você gostaria. Pode ser muito sensível aos sinais do relacionamento.";
+    } else if (anxScore < 4 && avoScore >= 4) {
+      attachmentStyle = "Apego Evitativo-Desapegado";
+      styleDescription = "Você valoriza muito a independência e autossuficiência. Pode se sentir desconfortável com a intimidade excessiva e prefere não depender muito dos outros ou que dependam de você.";
+    } else {
+      attachmentStyle = "Apego Evitativo-Medroso";
+      styleDescription = "Você deseja relacionamentos íntimos, mas sente dificuldade em confiar ou depender completamente dos outros. Existe um conflito entre o desejo de intimidade e o medo de se machucar.";
+    }
+
+    // Calcula as posições para o ponto no gráfico
+    const xPos = ((avoScore - 1) / 6) * 100;
+    const yPos = ((anxScore - 1) / 6) * 100;
+
+    return (
+      <div className="min-h-screen bg-slate-50 p-4 py-12 font-sans text-slate-800">
+        <div className="max-w-4xl mx-auto space-y-8">
+          
+          <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-100">
+            <div className="bg-emerald-600 p-8 text-white text-center">
+              <CheckCircle className="w-16 h-16 mx-auto mb-4 opacity-90" />
+              <h1 className="text-3xl font-bold mb-2">Seus Resultados</h1>
+              <p className="text-emerald-100 text-lg">Com base nas suas 36 respostas</p>
+            </div>
+            
+            <div className="p-8 md:p-12">
+              <div className="text-center mb-10">
+                <h2 className="text-slate-500 uppercase tracking-widest text-sm font-semibold mb-2">Seu Perfil Predominante</h2>
+                <div className="text-4xl font-extrabold text-slate-800 mb-4">{attachmentStyle}</div>
+                <p className="text-lg text-slate-600 max-w-2xl mx-auto">{styleDescription}</p>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-10 items-center mb-12">
+                {/* Barras de Pontuação */}
+                <div className="space-y-8">
+                  <div>
+                    <div className="flex justify-between items-end mb-2">
+                      <div>
+                        <h3 className="font-bold text-slate-700">Evitação</h3>
+                        <p className="text-xs text-slate-400">Medo de intimidade / Dificuldade de confiar</p>
+                      </div>
+                      <span className="text-2xl font-bold text-blue-600">{scores.avoidance}</span>
+                    </div>
+                    <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden relative">
+                      <div className="absolute top-0 bottom-0 left-[50%] w-0.5 bg-slate-300 z-10"></div>
+                      <div className="h-full bg-blue-500 rounded-full" style={{ width: `${(scores.avoidance / 7) * 100}%` }}></div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between items-end mb-2">
+                      <div>
+                        <h3 className="font-bold text-slate-700">Ansiedade</h3>
+                        <p className="text-xs text-slate-400">Medo de rejeição / Necessidade de aprovação</p>
+                      </div>
+                      <span className="text-2xl font-bold text-rose-600">{scores.anxiety}</span>
+                    </div>
+                    <div className="h-3 w-full bg-slate-100 rounded-full overflow-hidden relative">
+                      <div className="absolute top-0 bottom-0 left-[50%] w-0.5 bg-slate-300 z-10"></div>
+                      <div className="h-full bg-rose-500 rounded-full" style={{ width: `${(scores.anxiety / 7) * 100}%` }}></div>
+                    </div>
+                  </div>
+                  <p className="text-sm text-slate-500 italic mt-4">
+                    As pontuações variam de 1 a 7. O ponto médio é 4.
+                  </p>
+                </div>
+
+                {/* Gráfico 2D / Matriz */}
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                  <h3 className="text-center font-bold text-slate-600 mb-6">Mapa de Apego</h3>
+                  
+                  <div className="relative aspect-square w-full max-w-xs mx-auto border-2 border-slate-300 bg-white shadow-inner">
+                    {/* Quadrantes */}
+                    <div className="absolute inset-0 grid grid-cols-2 grid-rows-2">
+                      <div className="border-r border-b border-slate-200 bg-emerald-50/50 flex items-center justify-center text-xs font-semibold text-slate-400 text-center p-2">Seguro<br/>(Baixa Ans, Baixa Evit)</div>
+                      <div className="border-b border-slate-200 bg-blue-50/50 flex items-center justify-center text-xs font-semibold text-slate-400 text-center p-2">Evitativo-Desapegado<br/>(Baixa Ans, Alta Evit)</div>
+                      <div className="border-r border-slate-200 bg-rose-50/50 flex items-center justify-center text-xs font-semibold text-slate-400 text-center p-2">Preocupado<br/>(Alta Ans, Baixa Evit)</div>
+                      <div className="bg-purple-50/50 flex items-center justify-center text-xs font-semibold text-slate-400 text-center p-2">Evitativo-Medroso<br/>(Alta Ans, Alta Evit)</div>
+                    </div>
+
+                    {/* Labels de Eixo */}
+                    <div className="absolute -left-6 top-0 bottom-0 flex items-center">
+                      <span className="text-[10px] uppercase font-bold text-slate-500 -rotate-90 whitespace-nowrap">Ansiedade</span>
+                    </div>
+                    <div className="absolute -bottom-6 left-0 right-0 flex justify-center">
+                      <span className="text-[10px] uppercase font-bold text-slate-500">Evitação</span>
+                    </div>
+
+                    {/* Ponto do Usuário */}
+                    <div 
+                      className="absolute w-5 h-5 bg-slate-800 border-2 border-white rounded-full shadow-md transform -translate-x-1/2 -translate-y-1/2 z-10 transition-all duration-1000"
+                      style={{ 
+                        left: `${xPos}%`, 
+                        top: `${yPos}%` 
+                      }}
+                    >
+                      <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white text-[10px] px-2 py-1 rounded">Você</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-center mt-8 pt-8 border-t border-slate-100">
+                <button 
+                  onClick={startQuiz}
+                  className="text-slate-500 hover:text-slate-800 font-medium px-6 py-2 rounded-lg hover:bg-slate-100 transition-colors"
+                >
+                  Refazer o Teste
+                </button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      </div>
+    );
+  }
+
+  return null;
+}
